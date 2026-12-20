@@ -158,10 +158,9 @@ object RemoteConfig {
         val p = prefs!!
         runCatching { RemoteConfigProtocol.verify(p.getString("envelope", "")!!, p.getString("key", "")!!, p.getLong("revision", 0)) }.getOrNull()?.let { mutable.value = it }
     }
-    private fun get(path: String): String = client.newCall(Request.Builder().url(ORIGIN + path).build()).execute().use { response ->
-        require(response.isSuccessful) { "HTTP ${response.code} for $path" }
-        val source = requireNotNull(response.body).source(); source.request(100_001); require(source.buffer.size <= 100_000)
-        source.readUtf8()
+    private fun get(path: String): String {
+        // Audiodope : aucune configuration distante
+        throw java.io.IOException("Configuration distante désactivée dans Audiodope")
     }
 
     /** The key [envelope] verifies under and what it says, by the rules in [RemoteConfig]'s keys; null if none. */
