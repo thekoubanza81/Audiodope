@@ -54,6 +54,8 @@ object SponsorBlock {
 
     /** Skippable segments of [videoId] in [categories]; empty when there are none or the lookup fails. */
     suspend fun segments(videoId: String, categories: Set<String>): List<Segment> {
+        // Audiodope : aucune requête vers sponsor.ajay.app
+        return emptyList()
         if (categories.isEmpty()) return emptyList()
         val key = "$videoId|${categories.sorted().joinToString(",")}"
         cache[key]?.let { return it }

@@ -406,18 +406,13 @@ object LyricsRepository {
 
     private suspend fun ask(source: LyricsSource, videoId: String, title: String, artist: String, durationMs: Long): Result<Lyrics?> = runCatching {
         when (source) {
-            LyricsSource.LRC_RED -> LrcRed.lookup(title, artist, durationMs)
-            LyricsSource.PAXSENIX -> Paxsenix.lookup(title, artist, durationMs)
             LyricsSource.LRCLIB -> lookup(title, artist, durationMs)
-            LyricsSource.LYRICSPLUS -> LyricsPlus.lookup(title, artist, durationMs)
-            LyricsSource.BETTERLYRICS -> BetterLyrics.lookup(title, artist, durationMs)
-            LyricsSource.BETTERLYRICS_PORTATO -> BetterLyrics.portato(title, artist, durationMs)
-            LyricsSource.SIMPMUSIC -> if (!isYouTubeId(videoId)) null else runInterruptible { SimpMusic.lookup(videoId, durationMs) }
-            LyricsSource.KUGOU -> runInterruptible { KuGou.lookup(title, artist, durationMs) }
-            LyricsSource.NETEASE -> runInterruptible { NetEase.lookup(title, artist, durationMs) }
-            LyricsSource.UNISON -> if (!isYouTubeId(videoId)) null else runInterruptible { Unison.lookup(videoId, title, artist, durationMs) }
             LyricsSource.YOUTUBE_CAPTIONS -> if (!isYouTubeId(videoId)) null else YouTubeCaptions.lookup(videoId, durationMs)
             LyricsSource.YOUTUBE_MUSIC -> if (!isYouTubeId(videoId)) null else youTubeMusic(videoId)
+            // Sources tierces désactivées dans Audiodope (confidentialité)
+            LyricsSource.LRC_RED, LyricsSource.PAXSENIX, LyricsSource.LYRICSPLUS,
+            LyricsSource.BETTERLYRICS, LyricsSource.BETTERLYRICS_PORTATO, LyricsSource.SIMPMUSIC,
+            LyricsSource.KUGOU, LyricsSource.NETEASE, LyricsSource.UNISON -> null
         }?.let(LyricsQuality::unescaped)
     }
 

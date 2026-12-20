@@ -82,22 +82,7 @@ object AppleArtistArtRepository {
     internal fun title(s: String): String =
         normalized(s.replace(Regex("""\([^)]*\)|\[[^]]*]"""), " ").substringBefore(" - "))
 
-    private fun lookup(artistName: String, wanted: Set<String>): Entry? {
-        val key = normalized(artistName)
-        val search = get("https://itunes.apple.com/search?term=${URLEncoder.encode(artistName, "UTF-8")}&entity=musicArtist&limit=10") ?: return null
-        val results = JSONObject(search).optJSONArray("results") ?: JSONArray()
-        // Every Apple artist by this name, until one of them has a title the channel's page has.
-        for (i in 0 until results.length()) {
-            val r = results.getJSONObject(i)
-            if (normalized(r.optString("artistName")) != key) continue
-            val id = r.optLong("artistId").takeIf { it > 0 } ?: continue
-            if (!sharesATitle(id, wanted)) continue
-            val page = r.optString("artistLinkUrl").substringBefore('?').takeIf { it.isNotBlank() } ?: "https://music.apple.com/us/artist/$id"
-            val html = get(page) ?: return null
-            return Entry(parse(html))
-        }
-        return Entry(null)
-    }
+    private fun lookup(artistName: String, wanted: Set<String>): Entry? = null
 
     /** Whether Apple's artist [id] has a song or album titled as one in [wanted]. */
     private fun sharesATitle(id: Long, wanted: Set<String>): Boolean {

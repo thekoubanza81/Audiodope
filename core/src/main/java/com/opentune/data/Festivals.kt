@@ -84,13 +84,9 @@ object Festivals {
         p.getString(K_CACHE, null)?.let { p.edit { remove(K_CACHE); remove(K_CACHE_FOR); remove(K_CACHE_AT) } }
         val cached = file.takeIf { it.exists() && System.currentTimeMillis() - it.lastModified() < REFRESH_MS }
             ?.let { runCatching { it.readText() }.getOrNull() }
-        val ics = cached ?: runCatching {
-            val id = calendarId(country)
-            val url = "https://calendar.google.com/calendar/ical/en.$id%23holiday%40group.v.calendar.google.com/public/basic.ics"
-            Http.client.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
-        }.getOrNull()?.takeIf { "BEGIN:VCALENDAR" in it }?.also { runCatching { file.writeText(it) } }
-            // Offline or refused: last week's copy still has today in it.
+        val ics = cached
             ?: file.takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
+
         ics?.let(::parse).orEmpty()
     }
 

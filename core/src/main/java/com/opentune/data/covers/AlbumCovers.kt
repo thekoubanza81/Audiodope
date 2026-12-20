@@ -111,6 +111,8 @@ object AlbumCovers {
      * player's exact length; Apple and Deezer are only asked with it.
      */
     suspend fun coverFor(song: Song, durationMs: Long = 0): String? {
+        // Audiodope : aucune recherche de pochette chez des tiers (Apple, Deezer, MusicBrainz).
+        return null
         if (!wants(song) || song.artist.isBlank() || song.title.isBlank()) return null
         song.thumbnailUrl?.let { if (it.startsWith(LOCAL_ART) && hasLocalArt(it)) return null }
         // A song from a picked folder only has a thumbnail when its file carries its own cover.

@@ -56,28 +56,7 @@ object AppleTrackMetadataRepository {
     suspend fun release(song: Song, durationMs: Long, country: String = Locale.getDefault().country): AppleRelease? =
         search(song, durationMs, country)?.release
 
-    private suspend fun search(song: Song, durationMs: Long, country: String): Entry? = gate.withLock {
-        if (durationMs <= 0 || song.title.isBlank() || song.artist.isBlank()) return@withLock null
-        val storefront = country.uppercase(Locale.ROOT).takeIf { it in Locale.getISOCountries() } ?: "US"
-        val key = "${song.title}|${song.artist}|${song.albumName}|$durationMs|$storefront"
-        val now = System.nanoTime() / 1_000_000
-        cache[key]?.takeIf { now - it.at < 86_400_000 }?.let { return@withLock it }
-        var track: AppleTrackMetadata? = null
-        var release: AppleRelease? = null
-        for (store in listOf(storefront, "US").distinct()) {
-            val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
-                .addQueryParameter("term", "${song.title} ${song.artist}")
-                .addQueryParameter("country", store).addQueryParameter("media", "music")
-                .addQueryParameter("entity", "song").addQueryParameter("limit", "25").build()
-            val response = AppleSearchGate.paced { LosslessHttp.text(url.toString()) }
-            val found = candidates(Json.parseToJsonElement(response).jsonObject, song, durationMs)
-            track = track ?: single(found)
-            release = release ?: releaseOf(found, store)
-            // Clean and explicit copies leave the track ambiguous everywhere; the album is then enough.
-            if (track != null || release != null) break
-        }
-        Entry(track, release, System.nanoTime() / 1_000_000).also { cache[key] = it }
-    }
+    private suspend fun search(song: Song, durationMs: Long, country: String): Entry? = null
 
     internal fun select(response: JsonObject, song: Song, durationMs: Long): AppleTrackMetadata? =
         single(candidates(response, song, durationMs))

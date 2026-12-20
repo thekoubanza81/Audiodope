@@ -56,27 +56,7 @@ object ArtistGenres {
      * this time. Stops at the first failed request, to carry on another time.
      */
     suspend fun learn(artists: List<String>, max: Int = 25) {
-        if (!learning.compareAndSet(false, true)) return
-        try {
-            var asked = 0
-            for (artist in artists.distinctBy(::key)) {
-                if (asked >= max) break
-                val k = key(artist)
-                if (k.isEmpty() || k in found.value || prefs?.contains(k) == true) continue
-                asked++
-                val genre = try {
-                    val url = "https://itunes.apple.com/search".toHttpUrl().newBuilder()
-                        .addQueryParameter("term", artist).addQueryParameter("media", "music")
-                        .addQueryParameter("entity", "musicArtist").addQueryParameter("limit", "10")
-                        .addQueryParameter("country", Locale.getDefault().country.takeIf { it.length == 2 } ?: "US").build()
-                    pick(Json.parseToJsonElement(AppleSearchGate.paced { LosslessHttp.text(url.toString()) }).jsonObject, artist)
-                } catch (e: CancellationException) { throw e } catch (_: Exception) { return }
-                prefs?.edit()?.putString(k, "${System.currentTimeMillis()}|${genre.orEmpty()}")?.apply()
-                if (genre != null) found.value = found.value + (k to genre)
-            }
-        } finally {
-            learning.set(false)
-        }
+
     }
 
     /** The genre of the result whose name is [artist]'s exactly, tidied for showing. */

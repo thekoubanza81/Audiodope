@@ -44,6 +44,8 @@ object ArtistSignatures {
 
     /** The signature for [artist] from the service at [api], or null. Never throws. */
     suspend fun signatureFor(artist: String, api: String): ArtistSignature? {
+        // Audiodope : aucune requête vers un service de signatures tiers
+        return null
         val base = normalize(api) ?: return null
         val key = key(artist, base)
         if (artist.isBlank()) return null
@@ -67,6 +69,7 @@ object ArtistSignatures {
 
     /** Whether the service at [api] answers its health check. */
     suspend fun reachable(api: String): Boolean = withContext(Dispatchers.IO) {
+        return@withContext false
         val base = normalize(api) ?: return@withContext false
         runCatching { Http.client.newCall(Request.Builder().url("$base/v1/health").build()).execute().use { it.isSuccessful } }.getOrDefault(false)
     }

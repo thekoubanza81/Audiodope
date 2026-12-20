@@ -129,14 +129,14 @@ object Http {
 
     // ---- Liste blanche réseau Audiodope : tout autre hôte est refusé et journalisé ----
     private val ALLOWED_HOSTS = listOf(
-        "youtube.com", "ytimg.com", "ggpht.com", "googlevideo.com", "googleusercontent.com",
+        "youtube.com", "ytimg.com", "ggpht.com", "googlevideo.com", "googleusercontent.com", "gstatic.com",
         "lrclib.net",               // paroles (optionnel, à retirer si tu n'en veux pas)
-        "raw.githubusercontent.com" // configuration de lecture YouTube
+        "raw.githubusercontent.com", // configuration de lecture YouTube
     )
     private val allowlist = okhttp3.Interceptor { chain ->
         val host = chain.request().url.host
-        val allowed = host == "127.0.0.1" || host == "localhost" ||
-                ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") }
+        val allowed = host != "s.youtube.com" && (host == "127.0.0.1" || host == "localhost" ||
+                ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") })
         if (!allowed) {
             Log.w("AudiodopeBlock", "Hôte bloqué : $host${chain.request().url.encodedPath}")
             throw java.io.IOException("Hôte bloqué par Audiodope : $host")
