@@ -73,17 +73,9 @@ object FirstPartyAddonAuth {
     private fun sign(alias: String, value: String): String = Signature.getInstance("SHA256withECDSA").run {
         initSign(store.getKey(alias, null) as java.security.PrivateKey); update(value.toByteArray(Charsets.UTF_8)); b64(sign())
     }
-    /** Cancellable even while an enrollment server is stalled. */
-    internal suspend fun call(request: Request, client: OkHttpClient = http): JSONObject = suspendCancellableCoroutine { continuation ->
-        val call = client.newCall(request)
-        continuation.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) { continuation.resumeWithException(e) }
-            override fun onResponse(call: Call, response: Response) {
-                try { continuation.resume(response.use { parseReply(request, it) }) }
-                catch (e: Exception) { continuation.resumeWithException(e) }
-            }
-        })
+    /** Audiodope : aucune vérification d'appareil auprès de serveurs d'add-ons. */
+    internal suspend fun call(request: Request, client: OkHttpClient = http): JSONObject {
+        throw IOException("Add-ons désactivés dans Audiodope")
     }
     private fun parseReply(request: Request, response: Response): JSONObject {
         val source = response.body?.source() ?: throw IOException("Empty verification response")

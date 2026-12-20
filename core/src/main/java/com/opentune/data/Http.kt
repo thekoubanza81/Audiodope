@@ -152,6 +152,14 @@ object Http {
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
         .addInterceptor(allowlist)
         .addInterceptor(namedForWikimedia)
+        .dns { host ->
+            val ok = host == "localhost" || ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") }
+            if (!ok) {
+                Log.w("AudiodopeBlock", "DNS bloqué : $host")
+                throw java.net.UnknownHostException("Hôte bloqué par Audiodope : $host")
+            }
+            okhttp3.Dns.SYSTEM.lookup(host)
+        }
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()
 }
