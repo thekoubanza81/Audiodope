@@ -73,13 +73,6 @@ android {
             isUniversalApk = true
         }
     }
-    // Telegram as a music source runs on TDLib, built from pinned sources by
-    // third_party/tdlib/build-android.sh into third_party/tdlib/out (not checked in; CI builds and
-    // caches it, see .github/workflows/tdlib.yml). TDLib's own JsonClient.java, which the library
-    // binds to, is checked in beside the script. Without the libraries the app still builds for
-    // tests and local runs, with Telegram unavailable; an APK that ships can't (see below).
-    sourceSets["main"].java.srcDir(rootProject.file("third_party/tdlib/java"))
-    sourceSets["main"].jniLibs.srcDir(rootProject.file("third_party/tdlib/out/jniLibs"))
     // No encrypted dependency report in the APK: only Google can read it, and
     // F-Droid-style repositories (IzzyOnDroid) flag it.
     dependenciesInfo {
@@ -163,28 +156,3 @@ dependencies {
 }
 
 
-
-
-
-/*
- * An APK that ships has TDLib in it: a release package (and, on CI or with -PrequireTdlib=true,
- * any package) fails when a library is missing instead of going out without Telegram. Unit tests,
- * lint and local debug builds don't need them.
- */
-val tdlibAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
-val requireTdlibEverywhere = providers.gradleProperty("requireTdlib").map { it.toBoolean() }.getOrElse(false) ||
-    providers.environmentVariable("CI").map { it == "true" }.getOrElse(false)
-val checkTdlib = tasks.register("checkTdlibLibraries") {
-    val dir = rootProject.file("third_party/tdlib/out/jniLibs")
-    doLast {
-        val missing = tdlibAbis.filterNot { dir.resolve("$it/libtdjsonjava.so").isFile }
-        if (missing.isNotEmpty()) throw GradleException(
-            "TDLib isn't built for ${missing.joinToString()}: run third_party/tdlib/build-android.sh " +
-                "(see third_party/tdlib/README.md). An APK without it would have no Telegram."
-        )
-    }
-}
-// The tasks that write an APK or a bundle, nothing that unit tests or lint run.
-val packagingTasks = setOf("packageRelease", "packageReleaseBundle") +
-    (if (requireTdlibEverywhere) setOf("packageDebug", "packageDebugBundle") else emptySet())
-tasks.matching { it.name in packagingTasks }.configureEach { dependsOn(checkTdlib) }
