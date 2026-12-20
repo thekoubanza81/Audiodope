@@ -164,7 +164,6 @@ internal val SETTINGS_CATEGORIES = listOf(
             "Developers" to listOf("justshivv", "aerluc"),
             "Community" to listOf("NepTune community", "Contributors", "Source code", "Star on GitHub", "Support NepTune"),
             "Help" to listOf("Show the welcome again", "Export diagnostics"),
-            "Privacy" to listOf("Count this phone in usage numbers"),
         ),
     ),
 )
