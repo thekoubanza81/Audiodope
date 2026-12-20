@@ -115,6 +115,7 @@ object Http {
      * other request keeps the headers its caller set, YouTube's above all.
      */
     private val WIKIMEDIA_AGENT = "NepTune (https://github.com/justshivv/opentune) okhttp/${okhttp3.OkHttp.VERSION}"
+
     private val namedForWikimedia = okhttp3.Interceptor { chain ->
         val request = chain.request()
         val host = request.url.host
@@ -126,12 +127,30 @@ object Http {
         }
     }
 
+    // ---- Liste blanche réseau Audiodope : tout autre hôte est refusé et journalisé ----
+    private val ALLOWED_HOSTS = listOf(
+        "youtube.com", "ytimg.com", "ggpht.com", "googlevideo.com", "googleusercontent.com",
+        "lrclib.net",               // paroles (optionnel, à retirer si tu n'en veux pas)
+        "raw.githubusercontent.com" // configuration de lecture YouTube
+    )
+    private val allowlist = okhttp3.Interceptor { chain ->
+        val host = chain.request().url.host
+        val allowed = host == "127.0.0.1" || host == "localhost" ||
+                ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") }
+        if (!allowed) {
+            Log.w("AudiodopeBlock", "Hôte bloqué : $host${chain.request().url.encodedPath}")
+            throw java.io.IOException("Hôte bloqué par Audiodope : $host")
+        }
+        chain.proceed(chain.request())
+    }
+
     val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        .addInterceptor(allowlist)
         .addInterceptor(namedForWikimedia)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
         .build()
